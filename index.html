@@ -99,6 +99,13 @@ main{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 56px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:360px}
 .cal i{aspect-ratio:1;border-radius:6px;background:var(--line);display:block}
 .cal i.l1{background:color-mix(in srgb,var(--pink) 40%,var(--line))}.cal i.l2{background:var(--pink)}.cal i.td{outline:2px solid var(--ink);outline-offset:1px}
+.cal i{display:flex;align-items:center;justify-content:center;gap:2px;position:relative}
+.cal i.fut{background:transparent;border:1.5px dashed var(--line)}
+.ev{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:6px;font:700 12px/1 Onest,sans-serif;font-style:normal;border:1.5px dashed var(--soft);color:var(--soft);background:var(--bg);cursor:pointer;padding:0 3px}
+.ev.on{border:0;background:var(--lime);color:#1d2400}
+.legend .lg{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}.lg.c1{background:color-mix(in srgb,var(--pink) 40%,var(--line))}.lg.c2{background:var(--pink)}
+.legend .ev{cursor:default;margin-right:4px}
+.cal{max-width:420px}
 .cal small{font-size:13px;color:var(--soft);text-align:center}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
@@ -162,7 +169,7 @@ mark{background:color-mix(in srgb,var(--lime) 70%,transparent);color:inherit;bor
         <form class="form" id="manual"><label>Дата<input type="date" id="m-date" required></label><label>Верно<input type="number" id="m-ok" min="0" required></label><label>Из скольких<input type="number" id="m-tot" min="1" required></label><button class="b-main">Сохранить</button></form>
       </details>
     </div>
-    <div class="box"><h3>Занятия за 5 недель</h3><div class="cal" id="cal"></div><p class="note" id="streak"></p></div>
+    <div class="box"><h3>Английский по дням</h3><div class="cal" id="cal"></div><div class="legend" style="margin-top:12px"><span><i class="lg c1"></i>карточки</span><span><i class="lg c2"></i>20+ карточек</span><span><b class="ev on">Р</b> занятие с репетитором (вс)</span><span><b class="ev on">М</b> Wednesday monologue от Наташи (ср)</span></div><p class="note">Нажми на Р или М, чтобы отметить, что занятие было. Бледная буква — ещё не отмечено.</p><p class="note" id="streak"></p></div>
   </div>
   <div class="box" style="margin-top:20px" id="xfer"><h3>Перенос прогресса</h3>
     <div id="x-out"><p class="note">Этот браузер не подключён к общему хранилищу, поэтому ответы сохраняются только здесь. Чтобы Дарья увидела прогресс, скопируй код и отправь ей. Делай так после каждого замера или раз в неделю.</p><div class="typ"><button class="b-main" id="x-copy" type="button">Скопировать код прогресса</button></div><textarea id="x-code" readonly hidden rows="3" style="width:100%;margin-top:10px;font:13px monospace"></textarea></div>
@@ -1178,7 +1185,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const IV=[0,1,3,7,14,30,60];
 const NEW_PER_DAY=10;
 const LKEY='evelina-v1';
-const S={srs:{},words:{},tests:{},days:{},news:{}};
+const S={srs:{},words:{},tests:{},days:{},news:{},events:{}};
 const COLLS=Object.keys(S);
 let db=null,tts=null,mode='loading';
 const loaded={};
@@ -1371,10 +1378,13 @@ function renderProgress(){
   const t=today();let start=addDays(t,-34);
   const[y,m,d]=start.split('-').map(Number);const wd=(new Date(y,m-1,d).getDay()+6)%7;start=addDays(start,-wd);
   let cells=['пн','вт','ср','чт','пт','сб','вс'].map(x=>`<small>${x}</small>`).join('');
-  for(let i=0;i<42;i++){const ds=addDays(start,i);if(ds>t)break;const n=(S.days[ds]||{}).n||0;cells+=`<i class="${n>=20?'l2':n>0?'l1':''}${ds===t?' td':''}" title="${ds}: ${n}"></i>`}
+  const EV={0:['lesson','Р','занятие с репетитором'],3:['mono','М','Wednesday monologue']};const evStat={lesson:[0,0],mono:[0,0]};let engDays=0,allDays=0;
+  for(let i=0;i<42;i++){const ds=addDays(start,i);const[yy,mm,dd]=ds.split('-').map(Number);const dow=new Date(yy,mm-1,dd).getDay();if(ds>t&&dow===1)break;const fut=ds>t;const n=(S.days[ds]||{}).n||0;const e=EV[dow];const done=e&&(S.events[ds]||{})[e[0]];
+    if(!fut){allDays++;if(n>0||done)engDays++;if(e){evStat[e[0]][1]++;if(done)evStat[e[0]][0]++}}
+    cells+=`<i class="${fut?'fut':n>=20?'l2':n>0?'l1':''}${ds===t?' td':''}" title="${ruDate(ds)}: карточек ${n}${e?', '+e[2]+(done?' — было':''):''}">${e?`<b class="ev${done?' on':''}" data-ev="${e[0]}" data-ds="${ds}" role="button" tabindex="0" aria-pressed="${!!done}">${e[1]}</b>`:''}</i>`}
   document.getElementById('cal').innerHTML=cells;
   const total=Object.values(S.days).reduce((a,x)=>a+(x.n||0),0);
-  document.getElementById('streak').textContent=`Серия: ${streak()} дн. подряд. Всего ответов в карточках: ${total}. Светлая клетка — занималась, яркая — 20 и больше карточек.`;
+  document.getElementById('streak').textContent=`За эти недели английский был ${engDays} дн. из ${allDays}. Занятий с репетитором: ${evStat.lesson[0]} из ${evStat.lesson[1]}, монологов: ${evStat.mono[0]} из ${evStat.mono[1]}. Карточки: серия ${streak()} дн. подряд, всего ответов ${total}.`;
   const W=words(),ids=Object.keys(W);
   const custom=ids.filter(id=>!['starter','zamer'].includes(W[id].src)).length;
   document.getElementById('listnote').textContent=`Сейчас ${ids.length} слов. Список уровня B2: первыми идут 23 слова, которые не получились в замере 26 октября, остальные подобраны вместо утерянного списка из 571 слова.${custom?' Добавлено вручную: '+custom+'.':''}`;
@@ -1416,6 +1426,8 @@ document.getElementById('dir').onclick=e=>{const b=e.target.closest('button');if
 document.getElementById('addw').onsubmit=e=>{e.preventDefault();const en=document.getElementById('w-en').value.trim(),ru=document.getElementById('w-ru').value.trim();if(!en||!ru)return;put('words',slug(en),{en,ru,ex:document.getElementById('w-ex').value.trim(),lvl:'B1',src:'manual'});e.target.reset();if(!cur)buildQueue()};
 document.getElementById('x-copy').onclick=()=>{const c=toCode(),ta=document.getElementById('x-code');ta.value=c;ta.hidden=false;ta.select();const b=document.getElementById('x-copy');(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>b.textContent='Скопировано, отправь Дарье').catch(()=>b.textContent='Выдели код ниже и скопируй')};
 document.getElementById('x-form').onsubmit=e=>{e.preventDefault();const m=document.getElementById('x-msg');try{const o=fromCode(document.getElementById('x-paste').value);const n=mergeData(o);m.textContent=n?`Загружено записей: ${n}.`:'Новых данных в коде нет.';document.getElementById('x-paste').value='';if(!cur)buildQueue()}catch(err){m.textContent='Код не распознан. Скопируйте его целиком.'}};
+document.getElementById('cal').onclick=e=>{const b=e.target.closest('[data-ev]');if(!b)return;const ds=b.dataset.ds,k=b.dataset.ev,cur0=S.events[ds]||{};put('events',ds,{...cur0,[k]:!cur0[k]})};
+document.getElementById('cal').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-ev]')){e.preventDefault();e.target.click()}};
 document.getElementById('manual').onsubmit=e=>{e.preventDefault();const date=document.getElementById('m-date').value,ok=+document.getElementById('m-ok').value,total=+document.getElementById('m-tot').value;if(!date||!total||ok>total)return;put('tests','m'+Date.now().toString(36),{date,ts:Date.now(),ok,total,pct:Math.round(ok/total*100),wrong:[],manual:true});e.target.reset()};
 document.addEventListener('keydown',e=>{if(view!=='cards'||!cur||e.target.closest('input'))return;if(e.key===' '&&e.target===document.body){e.preventDefault();flipped=!flipped;render()}if(flipped&&e.key==='1')grade('again');if(flipped&&e.key==='2')grade('hard');if(flipped&&e.key==='3')grade('good')});
 addEventListener('hashchange',route);
