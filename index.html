@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evelina's English</title>
+<meta name="robots" content="noindex"><meta name="x-claude-search" content="A personal English vocabulary trainer for a school student working on B2-level words. Flashcards styled like K-pop photocards, with an optional answer field, with spaced repetition, a monthly vocabulary test (recognition, recall, trap words, anchor words) with saved reports, a progress view with test history and a practice calendar, and a K-pop news section written in simple English for reading practice. Interface in Russian.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning for a teenager: bright, friendly, but the working parts stay calm
+   IDEA a K-pop photocard binder: each word is a collectible photocard with a holographic edge
+   PICTURE the big photocard flashcard itself, flipped to reveal the translation
+   COLOUR white / deep plum at night, fuchsia lead field, plum ink, lime accent for "знаю"
+   TYPE Unbounded (display, Cyrillic) + Onest (text)
+   LAYOUT fuchsia header band with tabs; card centre-left large, stats column right; phone: card, buttons, stats */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#160c1b);--ink:light-dark(#22102c,#f6eaf6);--soft:light-dark(#6d5a75,#bfa9c6);--pink:#e0167a;--pinkd:light-dark(#b80f62,#ff5fa8);--lime:#c6ef3a;--panel:light-dark(#fbf3f8,#22142a);--line:light-dark(#ecd9e6,#3a2544);--card:light-dark(#ffffff,#2a1833)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Onest,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,Onest,sans-serif;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+input,select{font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);min-height:44px}
+a{color:var(--pinkd)}
+.top{background:var(--pink);color:#fff;padding:18px max(5vw,16px) 0}
+.top .row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(24px,4vw,36px);font-weight:800}
+.top .sync{font-size:14px;opacity:.9}
+nav{display:flex;gap:4px;max-width:1240px;margin:14px auto 0;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;font-weight:700;padding:12px 16px;border-radius:14px 14px 0 0;white-space:nowrap}
+nav a[aria-current]{background:var(--bg);color:var(--pinkd)}
+main{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 56px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;flex-direction:column;align-items:center;gap:18px}
+.pc{width:min(100%,380px);aspect-ratio:1/1;perspective:1400px;cursor:pointer}
+.pcin{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.pc.flip .pcin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;padding:6px;background:conic-gradient(from 210deg,#ff7ab8,#c6ef3a,#6ee7ff,#b98cff,#ff7ab8)}
+.face>div{height:100%;border-radius:17px;background:var(--card);display:flex;flex-direction:column;padding:22px;gap:10px;overflow:hidden;position:relative}
+.back{transform:rotateY(180deg)}
+.face .tag{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);font-weight:500}
+.face .big{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.word{font-family:Unbounded,sans-serif;font-weight:800;font-size:clamp(30px,7vw,46px);line-height:1.05;overflow-wrap:anywhere;color:var(--pinkd)}
+.tr{font-size:clamp(22px,4.5vw,30px);font-weight:700;line-height:1.2}
+.ex{font-size:17px;color:var(--soft)}
+.hint{font-size:14px;color:var(--soft);text-align:center}
+.face .stripe{position:absolute;left:0;right:0;bottom:0;height:46px;background:repeating-linear-gradient(-45deg,var(--pink) 0 10px,transparent 10px 20px);opacity:.14}
+.say{align-self:flex-start;background:var(--panel);font-size:15px;min-height:40px;padding:8px 14px}
+.ans{width:min(100%,380px)}.ans input{flex:1 1 180px}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,380px)}
+.b-again{background:light-dark(#ffe1ea,#4a1a2c)}
+.b-hard{background:var(--panel);border:1.5px solid var(--line)}
+.b-good{background:var(--lime);color:#1d2400}
+.b-main{background:var(--pink);color:#fff}
+.b-ghost{background:var(--panel);border:1.5px solid var(--line)}
+.side{display:flex;flex-direction:column;gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.box h3{font-size:18px;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat b{display:block;font-family:Unbounded,sans-serif;font-size:clamp(24px,4vw,32px);line-height:1.1}
+.stat span{font-size:14px;color:var(--soft)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:var(--bg);border:1.5px solid var(--line);font-weight:500;padding:8px 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.meter{display:flex;height:16px;border-radius:9px;overflow:hidden;background:var(--line)}
+.meter i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.note{font-size:14px;color:var(--soft)}
+.done{text-align:center;padding:30px 10px}
+.done h2{font-size:clamp(26px,4vw,36px);margin-bottom:10px}
+/* test */
+.tcard{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.qn{font-size:15px;color:var(--soft);font-weight:500}
+.qbar{height:8px;border-radius:5px;background:var(--line);overflow:hidden}.qbar i{display:block;height:100%;background:var(--pink)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opts button{background:var(--panel);border:1.5px solid var(--line);text-align:left;font-weight:500}
+.opts button[data-o="?"]{grid-column:1/-1;text-align:center;color:var(--soft)}
+.opts button.ok{background:var(--lime);color:#1d2400;border-color:var(--lime)}
+.opts button.no{background:light-dark(#ffe1ea,#4a1a2c);border-color:var(--pink)}
+.fb{font-weight:700;min-height:1.5em}
+.typ{display:flex;gap:10px;flex-wrap:wrap}.typ input{flex:1 1 220px}
+/* progress */
+.bars{display:flex;flex-direction:column;gap:8px}
+.br{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:15px}
+.br .tk{height:22px;background:var(--line);border-radius:6px;overflow:hidden}
+.br .tk i{display:block;height:100%;background:var(--pink);border-radius:6px}
+.br .tk i.man{background:repeating-linear-gradient(-45deg,var(--pink) 0 6px,var(--pinkd) 6px 12px)}
+#ztable td:first-child{white-space:nowrap}
+.tgrp{display:flex;flex-direction:column;gap:4px;padding-bottom:6px}.tdate{font-weight:700;font-size:15px}.br .tk i.rcl{background:var(--lime)}
+.rep{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 Onest,system-ui,sans-serif;margin:0 0 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px}
+.br b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:360px}
+.cal i{aspect-ratio:1;border-radius:6px;background:var(--line);display:block}
+.cal i.l1{background:color-mix(in srgb,var(--pink) 40%,var(--line))}.cal i.l2{background:var(--pink)}.cal i.td{outline:2px solid var(--ink);outline-offset:1px}
+.cal small{font-size:13px;color:var(--soft);text-align:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:14px;color:var(--soft)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft);flex:1 1 140px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:20px;background:var(--line);white-space:nowrap}
+.pill.k{background:var(--lime);color:#1d2400}.pill.l{background:color-mix(in srgb,var(--pink) 25%,var(--bg))}
+/* news */
+.news{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px}
+.art{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.art h3{font-size:20px}
+.art .meta{font-size:14px;color:var(--soft)}
+.art p{margin:0;font-size:17px}
+mark{background:color-mix(in srgb,var(--lime) 70%,transparent);color:inherit;border-radius:4px;padding:0 2px;cursor:help}
+.gl{display:flex;flex-wrap:wrap;gap:6px}
+.gl span{font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px 9px}
+.empty{padding:28px;text-align:center;color:var(--soft);border:1.5px dashed var(--line);border-radius:18px}
+@media(prefers-reduced-motion:reduce){.pcin{transition:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.br{grid-template-columns:6.2em minmax(0,1fr) 3em}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row"><h1>Evelina's English</h1><span class="sync" id="sync">Подключаемся…</span></div>
+  <nav id="nav">
+    <a href="#cards">Карточки</a><a href="#test">Замер</a><a href="#progress">Прогресс</a><a href="#kpop">K-pop</a>
+  </nav>
+</header>
+<main>
+<section class="view" id="v-cards">
+  <div class="grid">
+    <div class="stage" id="stage"></div>
+    <aside class="side">
+      <div class="box"><h3>Сегодня</h3><div class="stats" id="today"></div></div>
+      <div class="box"><h3>Как показывать карточку</h3>
+        <div class="seg" id="dir"><button data-d="en" aria-pressed="true">English → русский</button><button data-d="ru" aria-pressed="false">Русский → English</button></div>
+        <p class="note">Сначала попробуй вспомнить или впиши ответ под карточкой, потом переверни её. «Не помню» вернёт её в конец сегодняшней пачки, «Знаю» отложит на несколько дней. Чем лучше слово выучено, тем реже оно появляется.</p>
+      </div>
+      <div class="box"><h3>Все слова</h3><div class="meter" id="meter"></div><div class="legend" id="legend"></div></div>
+    </aside>
+  </div>
+</section>
+
+<section class="view" id="v-test"><div class="tcard" id="test"></div></section>
+
+<section class="view" id="v-progress">
+  <h2 style="font-size:clamp(26px,4vw,36px);margin-bottom:20px" id="ph">Прогресс</h2>
+  <div class="two" style="margin-bottom:20px">
+    <div class="box"><h3>Результаты замеров</h3><div class="scroll"><table id="ztable"></table></div><p class="note" id="znote"></p></div>
+    <div class="box"><h3>Изучение слов</h3><div class="stats" id="wstats"></div><div class="meter" id="wmeter" style="margin-top:12px"></div><p class="note" id="wzamer"></p><div class="bars" id="wweeks"></div></div>
+  </div>
+  <div class="two">
+    <div class="box"><h3>Ежемесячные замеры</h3><div class="bars" id="tbars"></div>
+      <details style="margin-top:12px"><summary>Добавить старый результат вручную</summary>
+        <form class="form" id="manual"><label>Дата<input type="date" id="m-date" required></label><label>Верно<input type="number" id="m-ok" min="0" required></label><label>Из скольких<input type="number" id="m-tot" min="1" required></label><button class="b-main">Сохранить</button></form>
+      </details>
+    </div>
+    <div class="box"><h3>Занятия за 5 недель</h3><div class="cal" id="cal"></div><p class="note" id="streak"></p></div>
+  </div>
+  <div class="box" style="margin-top:20px" id="xfer"><h3>Перенос прогресса</h3>
+    <div id="x-out"><p class="note">Этот браузер не подключён к общему хранилищу, поэтому ответы сохраняются только здесь. Чтобы Дарья увидела прогресс, скопируй код и отправь ей. Делай так после каждого замера или раз в неделю.</p><div class="typ"><button class="b-main" id="x-copy" type="button">Скопировать код прогресса</button></div><textarea id="x-code" readonly hidden rows="3" style="width:100%;margin-top:10px;font:13px monospace"></textarea></div>
+    <div id="x-in"><p class="note">Если Эвелина занималась на другом устройстве без входа в claude.ai, попросите её скопировать код прогресса на этой же вкладке и вставьте его сюда. Ответы объединятся с уже сохранёнными.</p><form class="typ" id="x-form"><input id="x-paste" placeholder="Вставьте код прогресса" autocomplete="off"><button class="b-main">Загрузить</button></form><p class="fb" id="x-msg"></p></div>
+  </div>
+  <div class="box" style="margin-top:20px" id="repbox" hidden><div class="form" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Отчёт замера</h3><div class="typ"><select id="repsel" aria-label="Выбрать замер"></select><button class="b-ghost" id="repcopy">Скопировать</button></div></div><pre class="rep" id="rep"></pre></div>
+  <div class="box" style="margin-top:20px"><h3>Список слов</h3>
+    <p class="note" id="listnote"></p>
+    <form class="form" id="addw" style="margin-bottom:14px"><label>Слово (English)<input id="w-en" required></label><label>Перевод<input id="w-ru" required></label><label style="flex:2 1 240px">Пример<input id="w-ex"></label><button class="b-main">Добавить</button></form>
+    <div class="scroll"><table><thead><tr><th>Слово</th><th>Перевод</th><th>Статус</th><th class="n">Верно / ошибок</th></tr></thead><tbody id="wtable"></tbody></table></div>
+  </div>
+</section>
+
+<section class="view" id="v-kpop">
+  <h2 style="font-size:clamp(26px,4vw,36px);margin-bottom:6px">Новости Stray Kids и K-pop на простом английском</h2>
+  <p class="note" style="margin:0 0 20px">Подсвеченные слова можно навести или нажать, чтобы увидеть перевод, и одной кнопкой добавить в карточки.</p>
+  <div class="news" id="news"></div>
+</section>
+</main>
+
+<script src="firebase-app-compat.js"></script>
+<script src="firebase-firestore-compat.js"></script>
+<script>
+/* Настройки базы данных Firebase. Заполняются один раз. */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyABnsrU4gMAUfnKOX2--lGRcBYZTgy-veE",
+  authDomain: "evelina-english.firebaseapp.com",
+  projectId: "evelina-english",
+  storageBucket: "evelina-english.firebasestorage.app",
+  messagingSenderId: "248702079202",
+  appId: "1:248702079202:web:36ad26ef569ed259720ebb"
+};
+window.LEARNER_KEY = "nQnv9-x4U0VbTk2M5xlr_FG0uAYcbJbV";
+</script>
+<script>
+{
+const RAW=`!altitude|высота над уровнем моря|The plane flew at a high altitude.
+!undermine|подрывать, ослаблять|Lack of sleep can undermine your health.
+!plausible|правдоподобный|Her excuse sounded plausible.
+!dwell|обитать, проживать|These birds dwell in the mountains.
+!rural|сельский, деревенский|She grew up in a rural area.
+!expertise|компетентность, экспертные знания|We need your expertise in design.
+!estimate|оценивать приблизительно; оценка|I estimate the trip will take two hours.
+!emerge|появляться, возникать|New problems emerged during the project.
+!junction|развязка, перекрёсток|Turn left at the next junction.
+!nonetheless|всё же, несмотря на это|It was raining; nonetheless, we went out.
+!accumulate|накапливать, накапливаться|Dust accumulates under the bed.
+!supervise|курировать, руководить|A teacher supervises the students.
+!convey|передавать смысл, выражать|Music can convey strong feelings.
+!speculate|строить догадки, гадать|Fans speculate about the next comeback.
+!enforce|обеспечивать соблюдение, принуждать к исполнению|The police enforce the law.
+!postpone|отложить на более поздний срок|The concert was postponed until May.
+!tenant|жилец, арендатор|The tenant pays rent every month.
+!obey|подчиняться, слушаться|Dogs learn to obey simple commands.
+!disabled|с ограниченными возможностями|The building has a lift for disabled people.
+!cargo|груз (судна, самолёта)|The ship carried cargo to Busan.
+!affection|привязанность, нежность|She shows affection to her cat.
+!wage|заработная плата рабочего|The minimum wage went up this year.
+!inherent|присущий, неотъемлемый|Risk is inherent in any sport.
+abandon|покидать, бросать
+abolish|отменять, упразднять
+absorb|впитывать, поглощать
+abundant|обильный
+accommodate|вмещать; размещать
+accurate|точный, без ошибок
+acknowledge|признавать (факт)
+acquire|приобретать
+adapt|приспосабливаться
+adequate|достаточный, адекватный
+adjust|настраивать, регулировать
+admit|признавать (вину), допускать
+advocate|выступать за; сторонник
+allocate|распределять, выделять
+alter|изменять, переделывать
+ambiguous|двусмысленный
+analyse|анализировать
+anticipate|предвидеть, ожидать заранее
+apparent|очевидный, явный
+appeal|привлекать; призыв
+approach|подход; приближаться
+appropriate|подходящий, уместный
+approve|одобрять
+arise|возникать (о проблеме, вопросе)
+assess|оценивать (качество, ситуацию)
+assign|назначать, поручать
+assume|предполагать, допускать
+assure|уверять
+attempt|попытка; пытаться
+attitude|отношение
+authority|власть; авторитет
+aware|осведомлённый, знающий
+barely|едва, еле
+beneficial|полезный, выгодный
+bias|предвзятость
+boost|повышать, усиливать
+breakthrough|прорыв
+burden|бремя, ноша
+capable|способный
+cease|прекращать(ся)
+circumstances|обстоятельства
+claim|утверждать; претензия
+collapse|рушиться; обвал
+commit|совершать; брать обязательство
+comprehensive|всесторонний, исчерпывающий
+compromise|компромисс
+concern|беспокойство; касаться
+conclude|делать вывод; завершать
+conduct|проводить (исследование)
+confirm|подтверждать
+consequence|последствие
+considerable|значительный, немалый
+consistent|последовательный, стабильный
+contribute|вносить вклад
+controversial|спорный, противоречивый
+convince|убеждать (в чём-то)
+cope|справляться
+crucial|решающий, ключевой
+curious|любопытный
+decline|снижаться; отклонять
+dedicated|преданный (делу)
+deny|отрицать
+depict|изображать
+deprive|лишать
+deserve|заслуживать
+desperate|отчаянный
+detect|обнаруживать
+determine|определять
+devote|посвящать
+diminish|уменьшать(ся)
+dispute|спор, разногласие
+distinct|отчётливый; отличный от
+distract|отвлекать
+diverse|разнообразный
+dominate|доминировать
+drawback|недостаток, минус
+eager|жаждущий, горящий желанием
+efficient|эффективный (без лишних затрат)
+eliminate|устранять
+embarrassed|смущённый
+emphasis|акцент, упор
+enable|давать возможность
+encounter|сталкиваться; встреча
+endure|терпеть, выдерживать
+enhance|улучшать, усиливать
+enormous|огромный
+ensure|обеспечивать, гарантировать
+entire|весь, целый
+essential|необходимый, существенный
+evaluate|оценивать (давать оценку качеству)
+eventually|в конце концов
+evidence|доказательство, улики
+evolve|развиваться, эволюционировать
+exaggerate|преувеличивать
+exceed|превышать
+exclude|исключать
+expand|расширять(ся)
+expose|подвергать; разоблачать
+extent|степень, мера
+facilitate|облегчать, способствовать
+feasible|осуществимый
+flexible|гибкий
+fragile|хрупкий
+frustrated|раздосадованный
+fulfil|выполнять, осуществлять
+fundamental|фундаментальный, основной
+genuine|подлинный, настоящий
+grateful|благодарный
+hesitate|колебаться, сомневаться
+highlight|выделять, подчёркивать
+hostile|враждебный
+identical|идентичный
+illustrate|иллюстрировать
+impact|влияние, воздействие
+implement|внедрять, осуществлять
+imply|подразумевать
+impose|навязывать, вводить
+incentive|стимул
+incident|происшествие, инцидент
+indicate|указывать, показывать
+inevitable|неизбежный
+inhabitant|житель
+initial|начальный, первоначальный
+insight|понимание, проницательность
+insist|настаивать
+inspire|вдохновлять
+intend|намереваться
+intense|интенсивный, напряжённый
+interpret|толковать, интерпретировать
+interrupt|прерывать, перебивать
+investigate|расследовать
+justify|оправдывать
+launch|запускать
+likewise|аналогично, точно так же
+maintain|поддерживать (в порядке); утверждать
+mature|зрелый
+merely|лишь, всего лишь
+minor|незначительный
+modify|модифицировать
+monitor|отслеживать
+negotiate|вести переговоры
+neglect|пренебрегать
+notion|понятие, представление
+numerous|многочисленный
+obstacle|препятствие
+obtain|получать, добывать
+occur|происходить, случаться
+offend|обижать, оскорблять
+ongoing|продолжающийся, текущий
+outcome|исход, итог
+overcome|преодолевать
+overwhelming|подавляющий, ошеломляющий
+participate|участвовать
+perceive|воспринимать
+persist|упорствовать; сохраняться
+perspective|точка зрения, перспектива
+phenomenon|явление
+precise|точный, чёткий
+predict|предсказывать
+prevail|преобладать, одерживать верх
+priority|приоритет
+proceed|продолжать, переходить к
+profound|глубокий
+prohibit|запрещать
+prominent|выдающийся, заметный
+promote|продвигать
+prospect|перспектива, виды на будущее
+pursue|добиваться, преследовать
+reassure|успокаивать, ободрять
+recover|выздоравливать; восстанавливать
+reinforce|укреплять, усиливать
+reject|отвергать
+reliable|надёжный
+reluctant|неохотный, не желающий
+rely|полагаться
+remarkable|замечательный
+reputation|репутация
+resemble|быть похожим
+resign|уходить в отставку
+resolve|решать (проблему, спор)
+restrict|ограничивать
+retain|сохранять, удерживать
+reveal|раскрывать, обнаруживать
+revise|пересматривать; повторять
+rival|соперник
+scarce|скудный, дефицитный
+scope|масштаб, рамки
+seek|искать, стремиться
+severe|суровый, тяжёлый
+significant|значительный, важный
+simultaneously|одновременно
+sophisticated|сложный, утончённый
+spontaneous|спонтанный
+stable|стабильный, устойчивый
+straightforward|простой, понятный
+substantial|существенный, солидный
+subtle|тонкий, едва уловимый
+sufficient|достаточный (по количеству)
+suspicious|подозрительный
+sustain|поддерживать (долго)
+tackle|браться за (задачу)
+temporary|временный
+tendency|тенденция, склонность
+thorough|тщательный
+threat|угроза
+thrive|процветать
+tolerate|терпеть, допускать
+trigger|вызывать, провоцировать
+ultimately|в конечном счёте
+undergo|подвергаться, проходить через
+undertake|предпринимать
+unprecedented|беспрецедентный
+urge|настоятельно призывать; порыв
+vague|расплывчатый, смутный
+valid|действительный, обоснованный
+vast|обширный
+verify|проверять, удостоверять
+vital|жизненно важный
+vulnerable|уязвимый
+widespread|широко распространённый
+withdraw|снимать (деньги); отзывать
+witness|свидетель; быть свидетелем
+yield|давать (результат); уступать
+nevertheless|тем не менее
+determined|решительный, целеустремлённый
+enthusiastic|полный энтузиазма
+exhausted|измотанный
+thrilled|в восторге
+sincere|искренний
+absolute|абсолютный
+abstract|абстрактный
+absurd|абсурдный, нелепый
+accelerate|ускорять(ся)
+acceptable|приемлемый
+access|доступ
+accompany|сопровождать
+accordingly|соответственно
+account for|объяснять; составлять (долю)
+accuse|обвинять
+acquaintance|знакомый, знакомство
+activist|активист
+acute|острый (о боли, проблеме)
+addiction|зависимость
+address|обращаться к (проблеме)
+administration|администрация, управление
+admiration|восхищение
+adolescent|подросток
+adopt|усыновлять; перенимать
+advance|продвижение; продвигаться
+affordable|доступный по цене
+aggressive|агрессивный
+agriculture|сельское хозяйство
+aid|помощь
+alarming|тревожный
+alert|бдительный; предупреждать
+alien|чужой; инопланетянин
+alliance|союз, альянс
+alongside|рядом с, наряду с
+alternative|альтернатива; альтернативный
+amateur|любитель; любительский
+ambition|амбиция, стремление
+ambitious|амбициозный
+amend|вносить поправки
+analysis|анализ
+ancestor|предок
+anniversary|годовщина
+annual|ежегодный
+anxiety|тревога
+anxious|тревожный, беспокоящийся
+apart from|кроме
+apparently|по-видимому
+applause|аплодисменты
+applicant|кандидат, заявитель
+appoint|назначать (на должность)
+appreciate|ценить
+apprentice|ученик, подмастерье
+architecture|архитектура
+artificial|искусственный
+ashamed|пристыжённый
+aspect|аспект
+assemble|собирать(ся)
+assistance|помощь, содействие
+associate|ассоциировать
+assumption|предположение
+astonishing|поразительный
+atmosphere|атмосфера
+attachment|вложение; привязанность
+attendance|посещаемость
+auction|аукцион
+authentic|подлинный
+autonomous|автономный
+availability|наличие, доступность
+awareness|осведомлённость
+awkward|неловкий
+ban|запрет; запрещать
+bankrupt|обанкротившийся
+bargain|выгодная покупка
+barrier|барьер
+bear|выносить, терпеть
+behalf|от имени (on behalf of)
+belief|убеждение, вера
+beneath|под, ниже
+betray|предавать
+beyond|за пределами
+blend|смешивать; смесь
+bold|смелый; жирный (шрифт)
+bond|связь, узы
+boundary|граница, предел
+breathtaking|захватывающий дух
+broadcast|транслировать; трансляция
+bully|задира; травить
+bump into|случайно встретить
+burst|лопаться; взрыв
+capacity|вместимость; способность
+capture|захватывать; запечатлевать
+carbon|углерод
+casual|повседневный, непринуждённый
+catastrophe|катастрофа
+caution|осторожность
+cautious|осторожный
+chairman|председатель
+chaos|хаос
+characteristic|характерная черта
+chronic|хронический
+circulate|циркулировать
+cite|цитировать, ссылаться
+civil|гражданский
+clarify|прояснять
+classify|классифицировать
+coincidence|совпадение
+collaborate|сотрудничать
+combine|сочетать
+command|команда; приказывать
+commitment|обязательство, преданность
+committee|комитет
+companion|спутник, компаньон
+compassion|сострадание
+compatible|совместимый
+compensate|компенсировать
+competent|компетентный
+component|компонент
+compose|сочинять
+comprehend|постигать, понимать
+compulsory|обязательный
+conceal|скрывать
+concept|концепция
+condemn|осуждать
+confess|признаваться
+confront|противостоять
+confusion|путаница
+conscience|совесть
+conscious|сознательный
+consent|согласие
+conservation|охрана (природы)
+conservative|консервативный
+considerate|внимательный к другим
+constitute|составлять
+construct|строить
+consult|консультироваться
+consume|потреблять
+contemporary|современный
+contradict|противоречить
+contrary|противоположный
+contrast|контраст
+controversy|спор, полемика
+conventional|традиционный, обычный
+conviction|убеждённость; осуждение (суд)
+cooperate|сотрудничать
+corporation|корпорация
+correspond|соответствовать; переписываться
+corruption|коррупция
+council|совет (орган)
+courtesy|вежливость
+coverage|освещение (в СМИ)
+credible|правдоподобный, заслуживающий доверия
+criteria|критерии
+criticise|критиковать
+crucially|решающим образом
+cultivate|выращивать; развивать
+curriculum|учебная программа
+deceive|обманывать
+decent|приличный, порядочный
+declare|объявлять, заявлять
+dedicate|посвящать
+defence|защита
+definite|определённый
+deliberately|намеренно
+delicate|нежный, деликатный
+delighted|восхищённый, очень довольный
+demonstrate|демонстрировать
+dense|плотный, густой
+dependent|зависимый
+deposit|залог, депозит
+deserted|пустынный, заброшенный
+despite|несмотря на
+destruction|разрушение
+deteriorate|ухудшаться
+devoted|преданный
+differ|отличаться
+digest|переваривать
+dignity|достоинство
+dilemma|дилемма
+dimension|измерение
+diplomat|дипломат
+discipline|дисциплина
+disclose|раскрывать
+discourage|отговаривать
+discrimination|дискриминация
+disguise|маскировка
+disgusting|отвратительный
+dismiss|увольнять; отклонять
+distinguish|различать
+distribute|распределять
+domestic|домашний; внутренний
+draft|черновик
+drag|тащить
+dramatic|драматичный, резкий
+drown|тонуть
+due to|из-за
+duration|продолжительность
+dynamic|динамичный
+economical|экономный
+edition|издание, выпуск
+effective|эффективный (дающий результат)
+elect|избирать
+embrace|обнимать; принимать
+emission|выброс
+emphasise|подчёркивать
+empire|империя
+encyclopedia|энциклопедия
+endangered|исчезающий (вид)
+engage|вовлекать
+engaged|помолвленный; занятый
+enquiry|запрос
+enterprise|предприятие
+enthusiasm|энтузиазм
+entitle|давать право
+envious|завистливый
+equality|равенство
+equip|оснащать
+equivalent|эквивалент
+era|эпоха
+establish|основывать
+estate|имение; недвижимость
+ethical|этичный
+ethnic|этнический
+evident|очевидный
+exceptional|исключительный
+excessive|чрезмерный
+exclusive|эксклюзивный
+execute|исполнять; казнить
+exhibit|выставлять; экспонат
+existence|существование
+exotic|экзотический
+expectation|ожидание
+expedition|экспедиция
+expense|расход
+expire|истекать (о сроке)
+exploit|эксплуатировать
+exposure|воздействие; разоблачение
+extend|продлевать
+extensive|обширный
+external|внешний
+extinct|вымерший
+extraordinary|необычайный
+fabulous|сказочный
+facility|оборудование; помещение
+factor|фактор
+fade|выцветать, угасать
+faith|вера
+fascinating|увлекательный
+fatal|смертельный
+feature|черта; особенность
+feedback|отзыв, обратная связь
+fierce|свирепый
+flaw|изъян
+flee|убегать, спасаться
+float|плавать (на поверхности)
+forbid|запрещать
+fortunate|удачливый
+found|основывать
+foundation|фонд; основание
+fraction|доля
+frame|рамка
+framework|структура, рамки
+frankly|откровенно
+fraud|мошенничество
+fruitful|плодотворный
+fund|фонд; финансировать
+furious|разъярённый
+furthermore|кроме того
+gain|получать, набирать
+gap|разрыв, пробел
+gender|пол, гендер
+generate|производить
+glance|взгляд мельком
+glory|слава
+govern|управлять
+grant|грант; предоставлять
+graphic|графический
+grasp|схватывать; понимать
+greed|жадность
+grief|горе
+grip|хватка
+guidance|руководство
+habitat|среда обитания
+handle|справляться; ручка
+harbour|гавань
+hardly|едва ли
+harsh|суровый, резкий
+harvest|урожай
+hatred|ненависть
+hazard|опасность
+heal|заживать, исцелять
+heritage|наследие
+hollow|пустой, полый
+hospitality|гостеприимство
+household|домохозяйство
+humble|скромный
+humid|влажный
+humiliate|унижать
+hypothesis|гипотеза
+identity|личность, идентичность
+ignorance|невежество
+imitate|подражать
+immense|огромный
+immigrant|иммигрант
+immune|невосприимчивый
+imperfect|несовершенный
+impulse|импульс
+inability|неспособность
+inadequate|недостаточный
+inconvenient|неудобный
+increasingly|всё больше
+index|указатель, индекс
+infant|младенец
+inferior|худший, низший
+infinite|бесконечный
+inflation|инфляция
+infrastructure|инфраструктура
+initiative|инициатива
+injustice|несправедливость
+innovation|нововведение
+input|ввод; вклад
+inquiry|расследование
+insecure|неуверенный в себе
+insert|вставлять
+inspect|осматривать, проверять
+institution|учреждение
+instruct|инструктировать
+insult|оскорбление; оскорблять
+intellectual|интеллектуальный
+intensive|интенсивный
+intention|намерение
+interact|взаимодействовать
+interfere|вмешиваться
+interval|интервал, перерыв
+intervene|вмешиваться
+intimate|близкий, интимный
+invade|вторгаться
+involve|включать, вовлекать
+irony|ирония
+irritate|раздражать
+isolated|изолированный
+issue|вопрос, проблема; выпуск
+joint|совместный; сустав
+justice|справедливость
+keen|увлечённый, острый
+label|ярлык, этикетка
+labour|труд
+landscape|пейзаж
+lately|в последнее время
+latter|последний (из двух)
+leadership|руководство, лидерство
+leak|утечка; протекать
+lean|наклоняться; худой
+leap|прыжок; прыгать
+leisure|досуг
+lengthy|длинный, затянутый
+liberty|свобода
+license|лицензия
+limitation|ограничение
+literally|буквально
+loose|свободный, незакреплённый
+magnificent|великолепный
+mainstream|основное направление
+manipulate|манипулировать
+manufacture|производить
+margin|поле; запас
+marine|морской
+massive|массивный, огромный
+masterpiece|шедевр
+mechanism|механизм
+medium|средний; средство
+mercy|милосердие
+merit|заслуга, достоинство
+migrate|мигрировать
+mineral|минерал
+mischief|озорство
+misery|страдание
+misleading|вводящий в заблуждение
+moderate|умеренный
+moreover|более того
+motive|мотив
+mutual|взаимный
+naive|наивный
+nationality|национальность, гражданство
+navigate|ориентироваться
+necessity|необходимость
+nerve|нерв; смелость
+noble|благородный
+nominate|номинировать
+norm|норма
+noticeable|заметный
+nuclear|ядерный
+nutrition|питание
+objective|цель; объективный
+obligation|обязательство
+obscure|малоизвестный; неясный
+observe|наблюдать
+obsessed|одержимый
+occupation|занятие, профессия
+occupy|занимать
+odd|странный; нечётный
+offence|правонарушение; обида
+opponent|противник
+oppose|противостоять
+oral|устный
+orbit|орбита
+outline|набросок; обрисовывать
+output|выпуск, производительность
+outstanding|выдающийся
+overall|в целом
+overlook|не замечать; выходить на
+oversleep|проспать
+owe|быть должным
+ownership|владение
+pace|темп
+parallel|параллельный
+partial|частичный
+particle|частица
+passive|пассивный
+pattern|узор, закономерность
+peculiar|странный, особенный
+penalty|штраф, наказание
+perfectly|совершенно
+permit|разрешать
+personnel|персонал
+persuasive|убедительный
+pioneer|первопроходец
+plain|простой; равнина
+plead|умолять
+pledge|обещание, обязательство
+plot|сюжет; заговор
+plunge|окунаться, резко падать
+policy|политика (курс)
+pose|позировать; создавать (угрозу)
+possess|обладать
+potential|потенциал
+poverty|бедность
+practical|практичный
+praise|хвалить; похвала
+precaution|мера предосторожности
+predictable|предсказуемый
+pregnant|беременная
+prejudice|предрассудок
+premature|преждевременный
+presence|присутствие
+preserve|сохранять
+prestige|престиж
+presumably|предположительно
+prevent|предотвращать
+previous|предыдущий
+primary|основной, начальный
+principal|главный; директор
+principle|принцип
+privilege|привилегия
+procedure|процедура
+productive|продуктивный
+prolong|продлевать
+promising|многообещающий
+prompt|быстрый; побуждать
+proportion|пропорция
+proposal|предложение
+propose|предлагать
+prosecute|преследовать в суде
+prosperity|процветание
+provide|обеспечивать
+provoke|провоцировать
+psychological|психологический
+publication|публикация
+publicity|реклама, огласка
+purchase|покупка; покупать
+qualification|квалификация
+qualify|получать квалификацию
+questionnaire|анкета
+racism|расизм
+radical|радикальный
+rage|ярость
+raise|поднимать; растить
+range|диапазон
+rank|ранг
+rapid|быстрый
+rate|скорость; оценивать
+rational|рациональный
+readily|охотно
+rebel|бунтарь
+recall|вспоминать
+recession|спад
+recognition|признание
+recruit|набирать (персонал)
+refer|ссылаться
+reference|ссылка; рекомендация
+reflect|отражать; размышлять
+reform|реформа
+refuge|убежище
+refugee|беженец
+refund|возврат денег
+regard|считать; уважение
+regulation|правило, регулирование
+rehearse|репетировать
+relate|относиться, быть связанным
+relevant|уместный, относящийся к делу
+relief|облегчение
+relieve|облегчать
+remedy|средство (от чего-то)
+removal|удаление
+renew|обновлять
+represent|представлять
+reproduce|воспроизводить
+reserve|резервировать
+resident|житель
+resist|сопротивляться
+resource|ресурс
+restore|восстанавливать
+restriction|ограничение
+retire|уходить на пенсию
+reunion|воссоединение, встреча
+reverse|обратный; поворачивать вспять
+ritual|ритуал
+roughly|приблизительно
+ruin|разрушать; руины
+sacrifice|жертва; жертвовать
+satisfaction|удовлетворение
+scale|масштаб
+scenery|пейзаж, декорации
+scheme|схема, план
+scholarship|стипендия
+secure|надёжный; обеспечивать
+sensible|благоразумный
+sentence|приговор; предложение
+sequence|последовательность
+shade|тень, оттенок
+shallow|мелкий, поверхностный
+shift|сдвиг; смена
+shortage|нехватка
+similarity|сходство
+sincerely|искренне
+skilled|квалифицированный
+slight|незначительный
+soak|замачивать, промокать
+sole|единственный
+somewhat|несколько, отчасти
+sore|больной (о части тела)
+specific|конкретный
+spectacular|впечатляющий, зрелищный
+squeeze|сжимать
+starve|голодать
+statistics|статистика
+status|статус
+steady|устойчивый, постоянный
+steep|крутой
+stimulate|стимулировать
+stir|мешать (ложкой)
+strategy|стратегия
+strength|сила
+striking|поразительный
+struggle|бороться; борьба
+stubborn|упрямый
+submit|подавать (заявку)
+subsequent|последующий
+substance|вещество
+substitute|замена
+suburb|пригород
+summarise|обобщать
+summit|вершина; саммит
+superb|превосходный
+superior|превосходящий
+supply|поставка; снабжать
+surroundings|окрестности
+suspend|приостанавливать
+sympathy|сочувствие
+temper|нрав, характер
+tempting|заманчивый
+tend|иметь тенденцию
+tension|напряжение
+term|срок; термин
+terrify|ужасать
+territory|территория
+terror|ужас, террор
+thereby|тем самым
+thoughtful|задумчивый; заботливый
+thrill|волнение, трепет
+timid|робкий
+tissue|ткань; салфетка
+torture|пытка
+trace|след
+transform|преобразовывать
+transition|переход
+transmit|передавать
+transparent|прозрачный
+treaty|договор
+tremendous|огромный
+trial|суд; испытание
+tribute|дань уважения
+triumph|триумф
+troop|войско
+unaware|не подозревающий
+uncertain|неуверенный
+unconscious|без сознания
+underestimate|недооценивать
+undoubtedly|несомненно
+unite|объединять
+universal|всеобщий
+unpredictable|непредсказуемый
+upbringing|воспитание
+upgrade|улучшать
+upright|вертикальный; честный
+utterly|совершенно
+vacancy|вакансия
+vaccine|вакцина
+vanish|исчезать
+venture|рискованное предприятие
+venue|место проведения
+viewpoint|точка зрения
+virtual|виртуальный
+voluntary|добровольный
+voyage|путешествие (по морю)
+wander|бродить
+wealth|богатство
+welfare|благосостояние
+whereas|тогда как
+worthwhile|стоящий
+worthy|достойный
+abrupt|внезапный, резкий
+absorbing|захватывающий
+abuse|злоупотреблять; жестокое обращение
+accessible|доступный
+acclaim|признание, восторженный отзыв
+accountable|ответственный, подотчётный
+accusation|обвинение
+adjacent|соседний, смежный
+admirable|достойный восхищения
+affectionate|ласковый
+aftermath|последствия
+agenda|повестка дня
+aggravate|усугублять
+alienate|отталкивать, отчуждать
+allegedly|предположительно, якобы
+allergic|аллергический
+ally|союзник
+ample|обильный, достаточный
+amplify|усиливать
+anonymous|анонимный
+apprehensive|встревоженный, опасающийся
+arbitrary|произвольный
+articulate|ясно выражать мысли
+aspiration|стремление
+assert|утверждать
+asset|ценность, актив
+astonished|изумлённый
+attain|достигать
+attentive|внимательный
+audible|слышимый
+authorise|разрешать, уполномочивать
+backlash|негативная реакция
+bewildered|сбитый с толку
+blunt|тупой; прямолинейный
+breach|нарушение
+brutal|жестокий
+bulk|основная масса
+cherish|дорожить
+chore|рутинная работа по дому
+clumsy|неуклюжий
+coherent|связный, последовательный
+commence|начинать(ся)
+commute|ездить на работу
+compelling|убедительный, захватывающий
+complement|дополнять
+comply|подчиняться (правилам)
+conceive|задумывать, представлять
+concise|краткий, сжатый
+condense|сжимать, сокращать
+confidential|конфиденциальный
+conform|соответствовать
+consensus|согласие, консенсус
+contempt|презрение
+cram|зубрить; запихивать
+cumbersome|громоздкий
+dazzling|ослепительный
+deadlock|тупик
+dedication|преданность, самоотдача
+defy|бросать вызов, не подчиняться
+delegate|поручать; делегат
+deliberate|намеренный
+demolish|сносить
+dependable|надёжный
+deter|удерживать, отпугивать
+devastated|опустошённый, убитый горем
+dilute|разбавлять
+discreet|тактичный, сдержанный
+dismay|смятение
+dispose of|избавляться от
+distort|искажать
+drastic|радикальный, резкий
+dread|страх; бояться
+dubious|сомнительный
+elaborate|детальный; подробно излагать
+eloquent|красноречивый
+endeavour|стараться; попытка
+endorse|одобрять, поддерживать
+enrol|записываться (на курс)
+entail|влечь за собой
+erode|разрушать(ся) постепенно
+exceedingly|чрезвычайно
+exhaust|истощать
+exert|прилагать (усилие)
+explicit|явный, недвусмысленный
+fluctuate|колебаться
+foresee|предвидеть
+forthcoming|предстоящий
+frantic|неистовый, отчаянный
+grim|мрачный
+gripping|захватывающий
+hinder|мешать, препятствовать
+hostility|враждебность
+idle|бездельничающий, праздный
+impair|ухудшать, ослаблять
+impartial|беспристрастный
+incline|склонять
+indifferent|равнодушный
+indispensable|незаменимый
+induce|побуждать, вызывать`;
+const slug=s=>s.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const STARTER={};
+RAW.split('\n').forEach(l=>{const z=l.startsWith('!');const[en,ru,ex]=(z?l.slice(1):l).split('|');STARTER[slug(en)]={en,ru,ex:ex||'',lvl:'B2',src:z?'zamer':'starter'}});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dstr(new Date());
+const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return dstr(new Date(y,m-1,d+n))};
+const ruDate=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const IV=[0,1,3,7,14,30,60];
+const NEW_PER_DAY=10;
+const LKEY='evelina-v1';
+const S={srs:{},words:{},tests:{},days:{},news:{}};
+const COLLS=Object.keys(S);
+let db=null,tts=null,mode='loading';
+const loaded={};
+let chain=Promise.resolve();
+const qw=fn=>{chain=chain.then(fn).catch(e=>{console.warn(e);setSync('Не удалось сохранить, проверьте интернет')})};
+const setSync0=t=>{document.getElementById('sync').textContent=t};
+const setSync=t=>{setSync0(t==='Сохраняем только в этом браузере'?'Прогресс сохраняется только в этом браузере':t)};
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}}
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LKEY)||'{}');COLLS.forEach(c=>{if(o[c])S[c]=o[c]})}catch(e){}}
+function put(c,id,obj){S[c]={...S[c],[id]:obj};if(db)qw(()=>db.doc(c+'/'+id).set(obj));else saveLocal();render()}
+function words(){const w={...STARTER};for(const[k,v]of Object.entries(S.words)){if(v&&v.hidden)delete w[k];else if(v&&v.en)w[k]=v}return w}
+function status(id){const s=S.srs[id];if(!s)return'new';return s.box>=4?'known':'learn'}
+
+/* ---------- flashcards ---------- */
+let typed=null;
+const ruNorm=x=>String(x||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9 -]/g,' ').replace(/\s+/g,' ').trim();
+function checkTyped(v,w){if(dir==='ru')return norm(v)===norm(w.en);const n=ruNorm(v);if(!n)return false;return w.ru.split(/[,;()]/).map(ruNorm).filter(Boolean).some(x=>x===n||(x.length>=4&&n.includes(x))||(n.length>=4&&x.startsWith(n)))}
+let Q=[],cur=null,flipped=false,dir='en',answeredToday=0,queueBuiltFromDb=false;
+function buildQueue(){
+  const W=words(),t=today();
+  const due=Object.keys(W).filter(id=>S.srs[id]&&S.srs[id].due<=t);
+  const introduced=Object.values(S.srs).filter(s=>s.first===t).length;
+  const fresh=Object.keys(W).filter(id=>!S.srs[id]).slice(0,Math.max(0,NEW_PER_DAY-introduced));
+  Q=[...shuffle(due),...fresh];cur=Q.shift()||null;flipped=false;
+}
+function grade(g){
+  if(!cur)return;
+  const t=today(),old=S.srs[cur]||{box:0,right:0,wrong:0,first:t};
+  const s={...old,last:t};
+  if(g==='again'){s.box=0;s.due=t;s.wrong=(s.wrong||0)+1;Q.push(cur)}
+  else if(g==='hard'){s.box=Math.max(1,s.box);s.due=addDays(t,1);s.right=(s.right||0)+1}
+  else{s.box=Math.min(IV.length-1,(s.box||0)+1);s.due=addDays(t,IV[s.box]);s.right=(s.right||0)+1}
+  put('srs',cur,s);
+  const d=S.days[t]||{n:0,ok:0};const W0=words(),cc={known:0,learn:0};Object.keys(W0).forEach(id=>{const k=status(id);if(k!=='new')cc[k]++});put('days',t,{n:d.n+1,ok:d.ok+(g==='again'?0:1),known:cc.known,learn:cc.learn});
+  answeredToday++;cur=Q.shift()||null;flipped=false;typed=null;render();
+}
+function renderCards(){
+  const W=words(),st=document.getElementById('stage');
+  if(!cur||!W[cur]){
+    st.innerHTML=`<div class="box done"><h2>На сегодня всё!</h2><p>${answeredToday?`Повторено карточек: ${answeredToday}. `:''}Новые и повторения появятся завтра. Можно пройти замер или почитать новости.</p><p><button class="b-ghost" id="more">Повторить ещё 10 случайных</button></p></div>`;
+    document.getElementById('more').onclick=()=>{Q=shuffle(Object.keys(W)).slice(0,10);cur=Q.shift();flipped=false;render()};
+  }else{
+    const w=W[cur],s=S.srs[cur],front=dir==='en';
+    const left=Q.length+1;
+    const tag=`<div class="tag"><span>${esc(w.lvl||'B1')}${s?' · коробка '+s.box:' · новое'}</span><span>осталось ${left}</span></div>`;
+    const en=`<div class="word">${esc(w.en)}</div>`,ru=`<div class="tr">${esc(w.ru)}</div>`;
+    st.innerHTML=`<div class="pc${flipped?' flip':''}" id="pc" role="button" tabindex="0" aria-label="Перевернуть карточку"><div class="pcin">
+      <div class="face"><div>${tag}<div class="big">${front?en:ru}${front&&tts?'<button class="say" data-say="1" type="button">▶ Послушать</button>':''}</div><p class="hint">нажми, чтобы перевернуть</p><span class="stripe"></span></div></div>
+      <div class="face back"><div>${tag}<div class="big">${en}${ru}${w.ex?`<div class="ex">${esc(w.ex)}</div>`:''}${tts?'<button class="say" data-say="1" type="button">▶ Послушать</button>':''}</div><span class="stripe"></span></div></div>
+    </div></div>
+    ${!flipped?`<form class="typ ans" id="af"><input id="ai" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${front?'Впиши перевод':'Впиши слово по-английски'} (по желанию)"><button class="b-ghost">Проверить</button></form>`:typed?`<div class="fb ans" style="color:${typed.ok?'inherit':'var(--pinkd)'}">${typed.ok?'Верно! Ты написала: ':'Ты написала: '}«${esc(typed.v)}»${typed.ok?'':'. Сравни с ответом на карточке.'}</div>`:''}
+    <div class="btns">${flipped?'<button class="b-again" data-g="again">Не помню</button><button class="b-hard" data-g="hard">Трудно</button><button class="b-good" data-g="good">Знаю</button>':'<button class="b-main" style="grid-column:1/-1" data-flip="1">Показать ответ</button>'}</div>`;
+    const pc=document.getElementById('pc');
+    const flip=()=>{flipped=!flipped;render()};
+    const af=document.getElementById('af');if(af)af.onsubmit=e=>{e.preventDefault();const v=document.getElementById('ai').value.trim();if(!v)return;typed={v,ok:checkTyped(v,w)};flipped=true;render()};
+    if(flipped&&typed&&typed.ok){const g=st.querySelector('[data-g=good]');if(g)g.style.outline='3px solid var(--ink)'}
+    pc.onclick=e=>{if(e.target.closest('[data-say]'))return;flip()};
+    pc.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
+    st.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(b.dataset.g));
+    st.querySelectorAll('[data-flip]').forEach(b=>b.onclick=flip);
+    st.querySelectorAll('[data-say]').forEach(b=>b.onclick=e=>{e.stopPropagation();tts&&tts.speak(w.en+'. '+(flipped&&w.ex?w.ex:''),{language:'en'}).catch(()=>{})});
+  }
+  const ids=Object.keys(W),c={new:0,learn:0,known:0};ids.forEach(id=>c[status(id)]++);
+  const td=S.days[today()]||{n:0,ok:0};
+  document.getElementById('today').innerHTML=`<div class="stat"><b>${cur?Q.length+1:0}</b><span>в очереди</span></div><div class="stat"><b>${td.n}</b><span>ответов</span></div><div class="stat"><b>${streak()}</b><span>дней подряд</span></div>`;
+  const pct=k=>ids.length?c[k]/ids.length*100:0;
+  document.getElementById('meter').innerHTML=`<i style="width:${pct('known')}%;background:var(--lime)"></i><i style="width:${pct('learn')}%;background:var(--pink)"></i>`;
+  document.getElementById('legend').innerHTML=`<span><i style="background:var(--lime)"></i>выучено ${c.known}</span><span><i style="background:var(--pink)"></i>учу ${c.learn}</span><span><i style="background:var(--line)"></i>новые ${c.new}</span><span>всего ${ids.length}</span>`;
+}
+function streak(){let n=0,d=today();if(!S.days[d])d=addDays(d,-1);while(S.days[d]&&S.days[d].n>0){n++;d=addDays(d,-1)}return n}
+
+/* ---------- monthly test ---------- */
+let T=null;
+const norm=s=>String(s||'').toLowerCase().trim().replace(/^to /,'').replace(/[’`]/g,"'").replace(/z/g,'s').replace(/our\b/g,'or').replace(/practice/g,'practise').replace(/\s+/g,' ');
+const FAKE=['plenture','dravish','glomate','fendulous','scrimble','vorrant','tressive','morphane','clantic','obrivate','pravency','flimate','croddle','wenturous','sporance'];
+const ANC_REC=['altitude','reluctant','inevitable','widespread','consequence','negotiate','scarce','thorough','vague','obstacle','grateful'];
+const ANC_RCL=['nonetheless','convey','tenant','assess','contribute','approach','postpone','reveal','threat','reliable','tackle','vital','eager','deny'];
+const SIZES={full:{n:50,ar:11,ac:14,label:'Полный замер: 50 + 50'},short:{n:20,ar:4,ac:5,label:'Короткий: 20 + 20'}};
+function startTest(size){
+  const W=words(),cfg=SIZES[size]||SIZES.full,all=Object.keys(W);
+  const ar=ANC_REC.filter(id=>W[id]).slice(0,cfg.ar),ac=ANC_RCL.filter(id=>W[id]).slice(0,cfg.ac);
+  const rest=shuffle(all.filter(id=>!ar.includes(id)&&!ac.includes(id)));
+  if(rest.length<cfg.n*2){T={err:'В списке слишком мало слов для такого замера.'};render();return}
+  const recIds=shuffle([...ar,...rest.slice(0,cfg.n-ar.length)]);
+  const rclIds=shuffle([...ac,...rest.slice(cfg.n-ar.length,cfg.n*2-ar.length-ac.length)]);
+  const distract=(id,k)=>shuffle(all.filter(x=>x!==id&&W[x].ru!==(W[id]||{}).ru)).slice(0,k);
+  const rec=recIds.map(id=>({id,mode:'rec',anc:ar.includes(id),opts:shuffle([id,...distract(id,3)])}));
+  shuffle(FAKE.slice()).slice(0,3).forEach(f=>rec.splice(Math.floor(Math.random()*(rec.length+1)),0,{fake:f,mode:'rec',trap:true,opts:distract(null,4)}));
+  const rcl=rclIds.map(id=>({id,mode:'rcl',anc:ac.includes(id)}));
+  T={i:0,size,items:[...rec,...rcl],res:[],ans:null};render();
+}
+function answerTest(v){
+  const it=T.items[T.i],W=words(),w=W[it.id]||{};
+  let ok,ans;
+  if(it.trap){ok=v==='?';ans=v==='?'?'не знаю':(W[v]||{}).ru}
+  else if(it.mode==='rec'){ok=v===it.id;ans=v==='?'?'не знаю':(W[v]||{}).ru}
+  else{const n=norm(v);ok=!!n&&(n===norm(w.en)||Object.values(W).some(x=>x.ru===w.ru&&norm(x.en)===n));ans=v==='?'||!n?'не вспомнила':'написала «'+String(v).trim()+'»'}
+  T.ans={v,ok};T.res.push({id:it.id||null,en:it.trap?it.fake:w.en,ru:w.ru||'',mode:it.mode,anc:!!it.anc,trap:!!it.trap,ok,ans});render();
+}
+const cnt=(r,f)=>{const x=r.filter(f);return[x.filter(y=>y.ok).length,x.length]};
+function finishTest(){
+  const r=T.res,W=words(),t=today();
+  const doc={kind:'zamer',date:t,ts:Date.now(),listSize:Object.keys(W).length,
+    rec:cnt(r,x=>x.mode==='rec'&&!x.trap),rcl:cnt(r,x=>x.mode==='rcl'),traps:cnt(r,x=>x.trap),
+    ancRec:cnt(r,x=>x.mode==='rec'&&x.anc),ancRcl:cnt(r,x=>x.mode==='rcl'&&x.anc),
+    missRec:r.filter(x=>x.mode==='rec'&&!x.trap&&!x.ok).map(x=>({en:x.en,ru:x.ru,a:x.ans,anc:x.anc})),
+    missRcl:r.filter(x=>x.mode==='rcl'&&!x.ok).map(x=>({en:x.en,ru:x.ru,a:x.ans,anc:x.anc}))};
+  doc.pct=Math.round(doc.rec[0]/doc.rec[1]*100);
+  T.saved=doc;put('tests','z'+Date.now().toString(36),doc);
+  r.filter(x=>!x.trap&&!x.ok&&x.id).forEach(x=>{const s=S.srs[x.id]||{right:0,wrong:0,first:t};put('srs',x.id,{...s,box:0,due:t,wrong:(s.wrong||0)+1,last:t})});
+  if(!cur)buildQueue();
+}
+function nextQ(){T.i++;T.ans=null;if(T.i>=T.items.length)finishTest();render()}
+const pc=(a)=>a&&a[1]?Math.round(a[0]/a[1]*100):0;
+function report(t){
+  if(t.kind!=='zamer')return`СРЕЗ — ${t.date}\n${t.ok} из ${t.total} — ${t.pct}% (внесено вручную)`;
+  const L=t.listSize||0,cov=a=>L?' · охват ≈'+Math.round(a[0]/a[1]*L)+' из '+L:'';
+  const ratio=pc(t.rec)?Math.round(pc(t.rcl)/pc(t.rec)*100):0;
+  const ln=x=>`— ${x.en} (${x.ru})${x.anc?' [якорь]':''} — ${x.a}`;
+  return[`СЛОВАРНЫЙ ЗАМЕР B2 — ${t.date}`,`Массив ${L} слов`,'',
+  `Узнавание (EN→RU): ${t.rec[0]} из ${t.rec[1]} — ${pc(t.rec)}%${cov(t.rec)}`,
+  `Воспроизведение (RU→EN): ${t.rcl[0]} из ${t.rcl[1]} — ${pc(t.rcl)}%${cov(t.rcl)}`,
+  `Активный / пассивный: ${ratio}% (норма 50–70%)`,
+  `Ловушки: ${t.traps[0]} из ${t.traps[1]}`,
+  `Якорь: узнавание ${t.ancRec[0]} из ${t.ancRec[1]}, воспроизведение ${t.ancRcl[0]} из ${t.ancRcl[1]}`,'',
+  `НЕ УЗНАНЫ (${t.missRec.length}):`,...t.missRec.map(ln),'',
+  `НЕ ВСПОМНИЛИСЬ (${t.missRcl.length}):`,...t.missRcl.map(ln)].join('\n');
+}
+function renderTest(){
+  const el=document.getElementById('test'),W=words();
+  const last=Object.values(S.tests).sort((a,b)=>b.ts-a.ts)[0];
+  if(!T||T.err){
+    el.innerHTML=`<h2 style="font-size:clamp(26px,4vw,38px)">Ежемесячный замер</h2>
+    <p>Как в прошлых замерах. Сначала <b>узнавание</b>: видишь английское слово и выбираешь перевод. Среди слов спрятаны три несуществующих слова-ловушки: на них честный ответ «не знаю». Потом <b>воспроизведение</b>: видишь русское слово и пишешь его по-английски. Якорные слова повторяются в каждом замере, по ним видно рост от месяца к месяцу.</p>
+    ${last?`<p class="note">Последний замер: ${esc(ruDate(last.date))}, узнавание ${esc(last.rec?pc(last.rec):last.pct)}%${last.rcl?', воспроизведение '+esc(pc(last.rcl))+'%':''}.</p>`:''}
+    ${T&&T.err?`<p class="fb">${esc(T.err)}</p>`:''}
+    <div class="typ"><button class="b-main" id="ts-full">${SIZES.full.label}</button><button class="b-ghost" id="ts-short">${SIZES.short.label}</button></div>
+    <p class="note">Ошибки замера сразу попадают в карточки первыми.</p>`;
+    document.getElementById('ts-full').onclick=()=>startTest('full');document.getElementById('ts-short').onclick=()=>startTest('short');return;
+  }
+  if(T.i>=T.items.length){
+    const d=T.saved;
+    el.innerHTML=`<div class="box"><h2 style="font-size:clamp(24px,4vw,34px);margin-bottom:12px">Узнавание ${pc(d.rec)}% · воспроизведение ${pc(d.rcl)}%</h2><pre class="rep">${esc(report(d))}</pre><div class="typ"><button class="b-ghost" id="ts-copy">Скопировать отчёт</button><button class="b-main" id="ts-back">Готово</button></div></div>`;
+    document.getElementById('ts-copy').onclick=e=>{navigator.clipboard?.writeText(report(d)).then(()=>e.target.textContent='Скопировано').catch(()=>{})};
+    document.getElementById('ts-back').onclick=()=>{T=null;render()};return;
+  }
+  const it=T.items[T.i],w=W[it.id]||{en:it.fake||'?',ru:'?'};
+  const nRec=T.items.filter(x=>x.mode==='rec').length,phase=it.mode==='rec'?`Узнавание · ${T.i+1} из ${nRec}`:`Воспроизведение · ${T.i-nRec+1} из ${T.items.length-nRec}`;
+  let body;
+  if(it.mode==='rec'){
+    const okId=it.trap?'?':it.id;
+    const btn=(o,label)=>{let cls='';if(T.ans){if(o===okId)cls='ok';else if(o===T.ans.v)cls='no'}return`<button data-o="${esc(o)}" class="${cls}" ${T.ans?'disabled':''}>${esc(label)}</button>`};
+    body=`<h2 style="font-size:clamp(28px,5vw,42px);color:var(--pinkd)">${esc(it.trap?it.fake:w.en)}</h2><p class="note">Выбери перевод</p><div class="opts">${it.opts.map(o=>btn(o,(W[o]||{}).ru)).join('')}${btn('?','Не знаю')}</div>`;
+  }else{
+    body=`<h2 style="font-size:clamp(26px,4.5vw,38px)">${esc(w.ru)}</h2><p class="note">Напиши по-английски</p><form class="typ" id="tf"><input id="ta" autocomplete="off" autocapitalize="off" spellcheck="false" ${T.ans?'disabled':''} value="${T.ans&&T.ans.v!=='?'?esc(T.ans.v):''}"><button class="b-main" ${T.ans?'disabled':''}>Проверить</button><button type="button" class="b-ghost" id="tdk" ${T.ans?'disabled':''}>Не помню</button></form>`;
+  }
+  const fb=T.ans?(T.ans.ok?'Верно!':it.trap?'Это слово-ловушка, его не существует.':`Правильно: ${esc(w.en)} — ${esc(w.ru)}`):'';
+  el.innerHTML=`<div class="qn">${phase}</div><div class="qbar"><i style="width:${T.i/T.items.length*100}%"></i></div>${body}<div class="fb" style="color:${T.ans&&!T.ans.ok?'var(--pinkd)':'inherit'}">${fb}</div>${T.ans?'<button class="b-main" id="nx">Дальше</button>':''}<button class="b-ghost" id="quit" style="align-self:flex-start">Прервать замер</button>`;
+  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>answerTest(b.dataset.o));
+  const f=document.getElementById('tf');if(f){f.onsubmit=e=>{e.preventDefault();answerTest(document.getElementById('ta').value)};document.getElementById('tdk').onclick=()=>answerTest('?');if(!T.ans)setTimeout(()=>document.getElementById('ta')?.focus(),0)}
+  const nx=document.getElementById('nx');if(nx){nx.onclick=nextQ;nx.focus()}
+  document.getElementById('quit').onclick=()=>{T=null;render()};
+}
+
+/* ---------- progress ---------- */
+function renderProgress(){
+  document.getElementById('xfer').hidden=mode==='db';document.getElementById('x-in').hidden=true;
+  {const zs=Object.values(S.tests).filter(t=>t&&t.kind==='zamer').sort((a,b)=>a.date>b.date?1:a.date<b.date?-1:(a.ts||0)-(b.ts||0)).slice(-4);
+   const cols=zs.map(t=>`<th class="n">${esc(ruDate(t.date))}</th>`).join('');
+   const ratio=t=>pc(t.rec)?Math.round(pc(t.rcl)/pc(t.rec)*100):0;
+   const f=a=>a&&a[1]?`${a[0]} из ${a[1]}`:'–';
+   const rows=[['Узнавание EN→RU',t=>pc(t.rec)+'%'],['Воспроизведение RU→EN',t=>pc(t.rcl)+'%'],['Активный / пассивный',t=>ratio(t)+'%'],['Ловушки',t=>f(t.traps)],['Якоря: узнавание',t=>f(t.ancRec)],['Якоря: воспроизведение',t=>f(t.ancRcl)],['Ошибок всего',t=>(t.missRec||[]).length+(t.missRcl||[]).length]];
+   document.getElementById('ztable').innerHTML=zs.length?`<thead><tr><th></th>${cols}</tr></thead><tbody>${rows.map(([l,fn])=>`<tr><td>${l}</td>${zs.map(t=>`<td class="n">${esc(fn(t))}</td>`).join('')}</tr>`).join('')}</tbody>`:'';
+   let note='';if(zs.length>=2){const a=zs[zs.length-2],b=zs[zs.length-1],dr=pc(b.rec)-pc(a.rec),dc=pc(b.rcl)-pc(a.rcl),sg=x=>(x>0?'+':'')+x;note=`С прошлого замера: узнавание ${sg(dr)} п.п., воспроизведение ${sg(dc)} п.п.`}else note='Новый замер появится здесь рядом с замером от 26 октября, и будет видна разница.';
+   document.getElementById('znote').textContent=note;}
+  {const W=words(),ids=Object.keys(W),c={new:0,learn:0,known:0};ids.forEach(id=>c[status(id)]++);
+   document.getElementById('wstats').innerHTML=`<div class="stat"><b>${c.known}</b><span>выучено</span></div><div class="stat"><b>${c.learn}</b><span>в процессе</span></div><div class="stat"><b>${c.new}</b><span>ещё не начаты</span></div>`;
+   const pct=k=>ids.length?c[k]/ids.length*100:0;
+   document.getElementById('wmeter').innerHTML=`<i style="width:${pct('known')}%;background:var(--lime)"></i><i style="width:${pct('learn')}%;background:var(--pink)"></i>`;
+   const zw=ids.filter(id=>W[id].src==='zamer'),zk=zw.filter(id=>status(id)==='known').length,zt=zw.filter(id=>(S.srs[id]||{}).last>'2026-10-26').length;
+   document.getElementById('wzamer').textContent=`Слова-ошибки из замера 26 октября: выучено ${zk} из ${zw.length}, повторялись в карточках ${zt}. «Выучено» значит, что слово 4 раза подряд вспомнилось с интервалами до недели.`;
+   const t0=today(),wk=[];for(let i=4;i>=0;i--){const end=addDays(t0,-7*i),beg=addDays(end,-6);let n=0,ok=0;for(let d=beg;d<=end;d=addDays(d,1)){const x=S.days[d];if(x){n+=x.n||0;ok+=x.ok||0}}wk.push({beg,n,ok})}
+   const mx=Math.max(20,...wk.map(w=>w.n));
+   document.getElementById('wweeks').innerHTML='<p class="note" style="margin:10px 0 2px">Ответов в карточках по неделям</p>'+wk.map(w=>`<div class="br"><span>с ${esc(ruDate(w.beg).replace(/ \d{4}.*$/,''))}</span><div class="tk"><i style="width:${w.n?Math.max(2,w.n/mx*100):0}%"></i></div><b>${w.n}</b></div>`).join('');}
+  const tests=Object.values(S.tests).filter(t=>t&&(t.total||t.kind==='zamer')).sort((a,b)=>(a.date>b.date?1:a.date<b.date?-1:(a.ts||0)-(b.ts||0)));
+  const row=(lab,v,cls)=>`<div class="br"><span>${lab}</span><div class="tk"><i class="${cls}" style="width:${Math.max(2,Math.min(100,+v||0))}%"></i></div><b>${esc(v)}%</b></div>`;
+  document.getElementById('tbars').innerHTML=tests.length?tests.slice(-8).map(t=>`<div class="tgrp"><div class="tdate">${esc(ruDate(t.date))}</div>${t.kind==='zamer'?row('узнавание',pc(t.rec),'')+row('вспомнила',pc(t.rcl),'rcl'):row('срез',t.pct,'man')}</div>`).join(''):'<div class="empty">Здесь появятся результаты замеров. Старые результаты можно внести ниже.</div>';
+  const sel=document.getElementById('repsel'),zs=tests.filter(t=>t.kind==='zamer').reverse();
+  if(zs.length){const keep=sel.value;sel.innerHTML=zs.map((t,i)=>`<option value="${i}">${esc(ruDate(t.date))}</option>`).join('');if(keep&&+keep<zs.length)sel.value=keep;const t=zs[+sel.value||0];document.getElementById('rep').textContent=report(t);document.getElementById('repbox').hidden=false;sel.onchange=()=>render();document.getElementById('repcopy').onclick=e=>{navigator.clipboard?.writeText(report(zs[+sel.value||0])).then(()=>e.target.textContent='Скопировано').catch(()=>{})}}else document.getElementById('repbox').hidden=true;
+  const t=today();let start=addDays(t,-34);
+  const[y,m,d]=start.split('-').map(Number);const wd=(new Date(y,m-1,d).getDay()+6)%7;start=addDays(start,-wd);
+  let cells=['пн','вт','ср','чт','пт','сб','вс'].map(x=>`<small>${x}</small>`).join('');
+  for(let i=0;i<42;i++){const ds=addDays(start,i);if(ds>t)break;const n=(S.days[ds]||{}).n||0;cells+=`<i class="${n>=20?'l2':n>0?'l1':''}${ds===t?' td':''}" title="${ds}: ${n}"></i>`}
+  document.getElementById('cal').innerHTML=cells;
+  const total=Object.values(S.days).reduce((a,x)=>a+(x.n||0),0);
+  document.getElementById('streak').textContent=`Серия: ${streak()} дн. подряд. Всего ответов в карточках: ${total}. Светлая клетка — занималась, яркая — 20 и больше карточек.`;
+  const W=words(),ids=Object.keys(W);
+  const custom=ids.filter(id=>!['starter','zamer'].includes(W[id].src)).length;
+  document.getElementById('listnote').textContent=`Сейчас ${ids.length} слов. Список уровня B2: первыми идут 23 слова, которые не получились в замере 26 октября, остальные подобраны вместо утерянного списка из 571 слова.${custom?' Добавлено вручную: '+custom+'.':''}`;
+  const lab={new:'новое',learn:'учу',known:'выучено'},cls={new:'',learn:'l',known:'k'};
+  document.getElementById('wtable').innerHTML=ids.sort((a,b)=>W[a].en.localeCompare(W[b].en)).map(id=>{const w=W[id],s=S.srs[id],st=status(id);return`<tr><td><b>${esc(w.en)}</b>${w.lvl==='B2'?' <span class="pill">B2</span>':''}</td><td>${esc(w.ru)}</td><td><span class="pill ${cls[st]}">${lab[st]}</span></td><td class="n">${s?(s.right||0)+' / '+(s.wrong||0):'–'}</td></tr>`}).join('');
+}
+
+/* ---------- news ---------- */
+function renderNews(){
+  const el=document.getElementById('news');
+  const items=Object.entries(S.news).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  if(!items.length){el.innerHTML=`<div class="empty">${mode==='loading'?'Загружаем новости…':'Новостей пока нет.'}</div>`;return}
+  const W=words();
+  el.innerHTML=items.map(([id,n])=>{
+    let txt=esc(n.text);
+    (n.words||[]).forEach(g=>{const re=new RegExp('\\b('+esc(g.en).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\w*)','i');txt=txt.replace(re,`<mark title="${esc(g.ru)}" tabindex="0">$1</mark>`)});
+    const missing=(n.words||[]).filter(g=>!W[slug(g.en)]);
+    const q=n.q;
+    return`<article class="art"><div class="meta">${n.tag==='skz'?'<span class="pill k">Stray Kids</span> ':'<span class="pill">K-pop</span> '}${esc(ruDate(n.date))}</div><h3>${esc(n.title)}</h3><p>${txt}</p>
+    <div class="gl">${(n.words||[]).map(g=>`<span><b>${esc(g.en)}</b> — ${esc(g.ru)}</span>`).join('')}</div>
+    ${q?`<div><p style="margin:0 0 8px;font-weight:700">${esc(q.text)}</p><div class="opts">${q.opts.map((o,i)=>`<button data-n="${esc(id)}" data-i="${i}">${esc(o)}</button>`).join('')}</div></div>`:''}
+    <div class="typ">${missing.length?`<button class="b-good" data-add="${esc(id)}">+ ${missing.length} в карточки</button>`:'<span class="note">Слова уже в карточках</span>'}${/^https:\/\//.test(n.url||'')?`<a href="${esc(n.url)}" target="_blank" rel="noopener" style="align-self:center">Источник: ${esc(n.source||'ссылка')}</a>`:''}</div></article>`}).join('');
+  el.querySelectorAll('mark').forEach(m=>m.onclick=()=>{const t=m.textContent;m.textContent=m.title;setTimeout(()=>m.textContent=t,1800)});
+  el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const q=S.news[b.dataset.n].q,i=+b.dataset.i;b.parentNode.querySelectorAll('button').forEach((x,k)=>{x.disabled=true;if(k===q.a)x.classList.add('ok');else if(k===i)x.classList.add('no')})});
+  el.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const n=S.news[b.dataset.add];(n.words||[]).forEach(g=>{const id=slug(g.en);if(!words()[id])put('words',id,{en:g.en,ru:g.ru,ex:g.ex||'',lvl:g.lvl||'B1',src:'news'})});if(!cur)buildQueue();render()});
+}
+
+/* ---------- routing & render ---------- */
+const VIEWS=['cards','test','progress','kpop'];
+let view='cards';
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'cards';render()}
+let raf=0;
+function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
+  VIEWS.forEach(v=>document.getElementById('v-'+v).classList.toggle('on',v===view));
+  document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  try{if(view==='cards')renderCards();else if(view==='test')renderTest();else if(view==='progress')renderProgress();else renderNews()}catch(e){console.error(e)}
+})}
+document.getElementById('dir').onclick=e=>{const b=e.target.closest('button');if(!b)return;dir=b.dataset.d;document.querySelectorAll('#dir button').forEach(x=>x.setAttribute('aria-pressed',x===b));flipped=false;typed=null;render()};
+document.getElementById('addw').onsubmit=e=>{e.preventDefault();const en=document.getElementById('w-en').value.trim(),ru=document.getElementById('w-ru').value.trim();if(!en||!ru)return;put('words',slug(en),{en,ru,ex:document.getElementById('w-ex').value.trim(),lvl:'B1',src:'manual'});e.target.reset();if(!cur)buildQueue()};
+document.getElementById('x-copy').onclick=()=>{const c=toCode(),ta=document.getElementById('x-code');ta.value=c;ta.hidden=false;ta.select();const b=document.getElementById('x-copy');(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>b.textContent='Скопировано, отправь Дарье').catch(()=>b.textContent='Выдели код ниже и скопируй')};
+document.getElementById('x-form').onsubmit=e=>{e.preventDefault();const m=document.getElementById('x-msg');try{const o=fromCode(document.getElementById('x-paste').value);const n=mergeData(o);m.textContent=n?`Загружено записей: ${n}.`:'Новых данных в коде нет.';document.getElementById('x-paste').value='';if(!cur)buildQueue()}catch(err){m.textContent='Код не распознан. Скопируйте его целиком.'}};
+document.getElementById('manual').onsubmit=e=>{e.preventDefault();const date=document.getElementById('m-date').value,ok=+document.getElementById('m-ok').value,total=+document.getElementById('m-tot').value;if(!date||!total||ok>total)return;put('tests','m'+Date.now().toString(36),{date,ts:Date.now(),ok,total,pct:Math.round(ok/total*100),wrong:[],manual:true});e.target.reset()};
+document.addEventListener('keydown',e=>{if(view!=='cards'||!cur||e.target.closest('input'))return;if(e.key===' '&&e.target===document.body){e.preventDefault();flipped=!flipped;render()}if(flipped&&e.key==='1')grade('again');if(flipped&&e.key==='2')grade('hard');if(flipped&&e.key==='3')grade('good')});
+addEventListener('hashchange',route);
+
+function mergeData(o){let n=0;
+  ['srs','days','tests','words'].forEach(c=>{for(const[id,v]of Object.entries(o[c]||{})){if(!v||typeof v!=='object')continue;const cur=S[c][id];
+    if(!cur||(c==='srs'&&(v.last||'')>(cur.last||''))||(c==='days'&&(v.n||0)>(cur.n||0))){put(c,id,v);n++}}});return n}
+const toCode=()=>'EVL1'+btoa(unescape(encodeURIComponent(JSON.stringify({srs:S.srs,days:S.days,tests:S.tests,words:S.words}))));
+const fromCode=c=>{c=String(c||'').trim();if(!c.startsWith('EVL1'))throw 0;return JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))))};
+function mergeLocal(){let o;try{o=JSON.parse(localStorage.getItem(LKEY)||'null')}catch(e){}if(!o)return;mergeData(o);
+  try{localStorage.removeItem(LKEY)}catch(e){}}
+function goLocal(msg){if(mode!=='loading')return;mode='local';loadLocal();buildQueue();setSync(msg);render()}
+buildQueue();route();
+const timer=setTimeout(()=>goLocal('Сохраняем только в этом браузере'),10000);
+if(window.speechSynthesis&&window.SpeechSynthesisUtterance){tts={speak:(t,o)=>new Promise(r=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/^en(-|_)(US|GB)/i.test(v.lang));if(v)u.voice=v;u.onend=r;u.onerror=r;speechSynthesis.speak(u)}catch(e){r()}})};render()}
+(async()=>{
+  db=null;
+  if(window.FIREBASE_CONFIG&&window.firebase&&window.LEARNER_KEY){try{firebase.initializeApp(window.FIREBASE_CONFIG);const fs=firebase.firestore();try{fs.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}const base='learners/'+window.LEARNER_KEY+'/';db={doc:p=>fs.doc(base+p),collection:p=>fs.collection(base+p)}}catch(e){console.warn(e);db=null}}
+  if(!db){clearTimeout(timer);goLocal(window.FIREBASE_CONFIG?'Нет связи с базой, сохраняем только в этом браузере':'База ещё не подключена, сохраняем только в этом браузере');return}
+  COLLS.forEach(c=>{
+    try{db.collection(c).onSnapshot({includeMetadataChanges:true},snap=>{
+      const m={};snap.docs.forEach(d=>{const id=d.id??d.ref?.id;if(id)m[id]=d.data()});
+      S[c]=m;
+      if(!snap.metadata?.fromCache)loaded[c]=true;
+      if(COLLS.every(x=>loaded[x])&&mode!=='db'){clearTimeout(timer);mode='db';mergeLocal();setSync('Прогресс сохраняется');if(!answeredToday)buildQueue()}
+      render();
+    },err=>{console.warn(c,err);setSync('Нет связи с хранилищем')})}catch(e){console.warn(e)}
+  });
+})();
+}
+</script>
+</body>
+</html>
